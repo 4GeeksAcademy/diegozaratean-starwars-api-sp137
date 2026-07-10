@@ -8,7 +8,8 @@ from flask_swagger import swagger
 from flask_cors import CORS
 from utils import APIException, generate_sitemap
 from admin import setup_admin
-from models import db, User
+from models import db, User, Empresa
+from sqlalchemy import select
 #from models import Person
 
 app = Flask(__name__)
@@ -31,19 +32,63 @@ setup_admin(app)
 def handle_invalid_usage(error):
     return jsonify(error.to_dict()), error.status_code
 
+# BEGIN ENDPOINTS
+
+
 # generate sitemap with all your endpoints
 @app.route('/')
 def sitemap():
     return generate_sitemap(app)
 
 @app.route('/user', methods=['GET'])
-def handle_hello():
+def get_users():
+
+    print('Servicio para tear todos los usuarios')
+    all_users = User.query.all()
+    print(all_users)
+    result = map(lambda user: user.serialize(),all_users)
+    print(result)
+    # print(list(result))
 
     response_body = {
-        "msg": "Hello, this is your GET /user response "
+        "msg": "Hello, this is your GET /user response ",
+        "users":list(result)
     }
 
     return jsonify(response_body), 200
+
+
+
+@app.route('/empresa', methods=['GET'])
+def get_companies():
+    # all_users = Empresa.query.all()
+    all_users = db.session.execute(select(Empresa)).scalars().all()
+    result = list(map(lambda user: user.serialize(),all_users))
+
+    return jsonify(result), 200
+
+@app.route('/empresa/<int:company_id>', methods=['GET'])
+def get_company(company_id):
+    # empresa = Empresa.query.filter(Empresa.id == company_id).first()
+    # empresa = Empresa.query.filter_by(id = company_id).first()
+    # empresa = Empresa.query.get(company_id)
+    empresa = db.session.execute(select(Empresa).where(Empresa.id == company_id)).scalar_one_or_none()
+
+    return jsonify(empresa.serialize()), 200
+
+
+
+
+@app.route('/test', methods=['GET'])
+def test():
+
+    response_body = {
+        "msg": "test"
+    }
+
+    return jsonify(response_body), 200
+
+# END ENDPOINTS
 
 # this only runs if `$ python src/app.py` is executed
 if __name__ == '__main__':
