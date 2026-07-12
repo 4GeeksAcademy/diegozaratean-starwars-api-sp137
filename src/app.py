@@ -67,6 +67,32 @@ def get_companies():
 
     return jsonify(result), 200
 
+@app.route('/empresa', methods=['POST'])
+def create_company():
+    # validar que esten bien
+    body = request.get_json()
+    if 'nombre' not in body:
+        return jsonify({"msg":"Debes enviarme nombre"}), 400
+    if body["nombre"] == '':
+        return jsonify({"msg":"El nombre no puede ser vacio"}), 400
+    # leer los datos de la compania (request body)
+    print(request)
+    print(request.get_json())
+    print(request.get_json()["nombre"])
+    # agregar a la BD
+    company = Empresa(nombre =body["nombre"],ciduad = body["ciduad"],slogan=body["slogan"])
+    db.session.add(company)
+    db.session.commit()
+    # contestar al servicio
+    print(company)
+    print(company.serialize())
+    response_body = {
+        "msg": "empresa creada correctmaente",
+        "company": company.serialize()
+    }
+
+    return jsonify(response_body), 200
+
 @app.route('/empresa/<int:company_id>', methods=['GET'])
 def get_company(company_id):
     # empresa = Empresa.query.filter(Empresa.id == company_id).first()
@@ -75,6 +101,20 @@ def get_company(company_id):
     empresa = db.session.execute(select(Empresa).where(Empresa.id == company_id)).scalar_one_or_none()
 
     return jsonify(empresa.serialize()), 200
+
+
+@app.route('/empresa/<int:company_id>', methods=['DELETE'])
+def delete_company(company_id):
+    empresa = Empresa.query.get(company_id)
+    db.session.delete(empresa)
+    db.session.commit()
+    
+
+    response_body = {
+        "msg": "Se eliino la empresa " + empresa.nombre
+    }
+
+    return jsonify(response_body), 200
 
 
 
